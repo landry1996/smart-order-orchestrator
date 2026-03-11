@@ -1,0 +1,79 @@
+spring:
+
+  # ── R2DBC — base H2 en mémoire dédiée aux tests ────────────────────────────
+  r2dbc:
+    url: r2dbc:h2:mem:///testdb;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  sql:
+    init:
+      mode: always
+
+  # ── Kafka — listener non démarré (tous les ports sont @MockBean en test) ────
+  # EventPublisherPort, LicensePort, CreditPort, etc. sont mockés dans les tests.
+  # Le consumer Kafka ne doit pas tenter de se connecter à un broker réel.
+  kafka:
+    bootstrap-servers: localhost:9999   # adresse factice — jamais contactée
+    listener:
+      auto-startup: false              # empêche la connexion au démarrage
+    consumer:
+      group-id: order-orchestrator-test-group
+      properties:
+        spring.json.trusted.packages: "*"
+
+# ── Serveur — port aléatoire pour éviter les conflits entre tests ────────────
+server:
+  port: 0
+
+# ── Actuator — minimal en test ───────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+# ── Resilience4j — retry désactivé + circuit breaker sans effet de bord ──────
+#
+# Sans cette config, un test qui déclenche une TransientException attendrait
+# 3 tentatives × 500 ms = 1,5 s de délai avant d'échouer.
+# En test on veut une réponse immédiate et déterministe.
+resilience4j:
+  circuitbreaker:
+    instances:
+      licenseApi:
+        registerHealthIndicator: false
+        slidingWindowSize: 4
+        minimumNumberOfCalls: 2
+        failureRateThreshold: 100   # n'ouvre qu'à 100% d'échecs → pas d'effet entre tests
+      creditApi:
+        registerHealthIndicator: false
+        slidingWindowSize: 4
+        minimumNumberOfCalls: 2
+        failureRateThreshold: 100
+
+  retry:
+    instances:
+      licenseApi:
+        maxAttempts: 1              # pas de retry → test immédiat et prévisible
+        waitDuration: 0ms
+        retryExceptions:
+          - com.company.order.domain.exception.TransientException
+        ignoreExceptions:
+          - com.company.order.domain.exception.PermanentException
+      creditApi:
+        maxAttempts: 1
+        waitDuration: 0ms
+        retryExceptions:
+          - com.company.order.domain.exception.TransientException
+        ignoreExceptions:
+          - com.company.order.domain.exception.PermanentException
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+logging:
+  level:
+    com.company.order: DEBUG
+    org.springframework.kafka: WARN
+    org.testcontainers: WARN
+    io.github.resilience4j: WARN
+    org.springframework.r2dbc: WARN
+    org.springframework.test: WARN

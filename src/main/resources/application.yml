@@ -1,0 +1,112 @@
+spring:
+  application:
+    name: smart-order-orchestrator
+
+  profiles:
+    active: dev
+
+  # ── Kafka ────────────────────────────────────────────────────────────────────
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: order-orchestrator-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.company.order.*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: com.company.order.domain.event.OrderCreatedEvent
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+  #
+app:
+  topics:
+    order-created: order.created
+    order-completed: order.completed
+    order-failed: order.failed
+    order-dlt: order.created.DLT
+
+  # ── R2DBC ─────────────────────────────────────────────────────────
+  r2dbc:
+    url: r2dbc:h2:mem:///orderdb;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  sql:
+    init:
+      mode: always
+
+server:
+  port: 8080
+
+# ── Actuator + Prometheus ─────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+# ── Resilience4j ───────────────────────────────────────────────────
+resilience4j:
+  circuitbreaker:
+    instances:
+      licenseApi:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        permittedNumberOfCallsInHalfOpenState: 3
+        slidingWindowType: COUNT_BASED
+        minimumNumberOfCalls: 5
+        waitDurationInOpenState: 30s
+        failureRateThreshold: 50
+        eventConsumerBufferSize: 10
+      creditApi:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        waitDurationInOpenState: 30s
+        failureRateThreshold: 50
+
+  retry:
+    instances:
+      licenseApi:
+        maxAttempts: 3
+        waitDuration: 500ms
+        exponentialBackoffMultiplier: 2
+        retryExceptions:
+          - com.company.order.domain.exception.TransientException
+        ignoreExceptions:
+          - com.company.order.domain.exception.PermanentException
+      creditApi:
+        maxAttempts: 3
+        waitDuration: 500ms
+        exponentialBackoffMultiplier: 2
+        retryExceptions:
+          - com.company.order.domain.exception.TransientException
+        ignoreExceptions:
+          - com.company.order.domain.exception.PermanentException
+
+# ── APIs externes ──────────────────────────────────────────────────
+external:
+  license-api:
+    base-url: http://localhost:8081
+    connect-timeout-ms: 3000
+    read-timeout-ms: 5000
+  credit-api:
+    base-url: http://localhost:8082
+    connect-timeout-ms: 3000
+    read-timeout-ms: 5000
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%X{correlationId:-no-corr-id}] %-5level %-35logger{35} - %msg%n"
+  level:
+    com.company.order: DEBUG
+    org.springframework.kafka: INFO
+    io.github.resilience4j: INFO
