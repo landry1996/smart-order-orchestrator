@@ -19,13 +19,13 @@ import java.util.UUID;
 
 /**
  * IMPLÉMENTATION du port inbound CreateOrderUseCase.
- *
+ * <p>
  * Partie 2 — pipeline enrichi :
- *   1. Validation métier (OrderValidator)           ← NOUVEAU
- *   2. Idempotence : rejet des doublons             ← NOUVEAU
- *   3. Persistance de la commande                   ← NOUVEAU
+ *   1. Validation métier (OrderValidator) ← NOUVEAU
+ *   2. Idempotence : rejet des doublons ← NOUVEAU
+ *   3. Persistance de la commande ← NOUVEAU
  *   4. Publication de l'événement Kafka
- *
+ * <p>
  * Tous les appels sortants passent EXCLUSIVEMENT par des Output Ports.
  * Cette classe ne connaît ni R2DBC, ni Kafka, ni aucun framework externe.
  */

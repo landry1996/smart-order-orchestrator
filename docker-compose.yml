@@ -2,7 +2,7 @@ version: '3.8'
 
 # Lance un Kafka local pour le développement
 # Usage : docker-compose up -d
-# Arrêt  : docker-compose down
+# Arrêt : docker-compose down
 
 services:
 

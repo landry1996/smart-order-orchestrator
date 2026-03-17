@@ -11,7 +11,7 @@ import reactor.core.publisher.Mono;
 
 /**
  * IMPLÉMENTATION du port inbound GetOrderUseCase.
- *
+ * <p>
  * Partie 2 : délègue la lecture au OrderRepositoryPort.
  * Aucune connaissance de R2DBC ni de la structure de la table.
  */

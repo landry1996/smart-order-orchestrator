@@ -32,11 +32,11 @@
 
 | Composant    | Technologie                                           |
 |--------------|-------------------------------------------------------|
-| Langage      | Java 17 (Sealed classes, Records, instanceof binding) |
+| Langage      | Java 25 (Sealed classes, Records, instanceof binding) |
 | Framework    | Spring Boot 3.2.0                                     |
 | Reactivite   | Spring WebFlux (Netty)                                |
 | Messaging    | Apache Kafka + `@RetryableTopic`                      |
-| Persistance  | Spring Data R2DBC — H2 (dev) / PostgreSQL (prod)     |
+| Persistance  | Spring Data R2DBC — H2 (dev) / PostgreSQL (prod)      |
 | Resilience   | Resilience4j — Circuit Breaker + Retry                |
 | Tests        | JUnit 5, Mockito, Reactor StepVerifier, Cucumber BDD  |
 | Observabilite| Micrometer + Prometheus + MDC (correlationId)         |
@@ -47,7 +47,7 @@
 
 ### Prerequis
 
-- Java 17+
+- Java 25
 - Maven 3.8+
 - Docker & Docker Compose
 

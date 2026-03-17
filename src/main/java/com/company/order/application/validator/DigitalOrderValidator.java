@@ -26,7 +26,7 @@ public class DigitalOrderValidator implements Ordervalidatable{
 
         if (count < LICENSE_MIN) {
             throw new OrderCreationException(
-                    "DIGITAL order licenseCount cannot exceed >=" + LICENSE_MIN+ ", got: " + count);
+                    "DIGITAL order licenseCount must be at least " + LICENSE_MIN + ", got: " + count);
         }
         if (count > LICENSE_MAX) {
             throw new OrderCreationException(

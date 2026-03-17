@@ -29,9 +29,8 @@ public class OrderStrategyFactory {
                         Function.identity()
                 ));
 
-        Logger log = Logger.getLogger(DigitalOrderValidator.class.getName());
-        log.info("OrderStrategyFactory initialized with {} strategies: {}"
-        );
+        Logger log = Logger.getLogger(OrderStrategyFactory.class.getName());
+        log.info("OrderStrategyFactory initialized with " + strategies.size() + " strategies: " + strategies.keySet());
 
         // Fail-fast : vérification au démarrage de l'application
         for (OrderType type : OrderType.values()) {

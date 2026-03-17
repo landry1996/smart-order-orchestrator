@@ -40,8 +40,6 @@ public class MockPaymentAdapter implements PaymentPort {
                             order.orderId(), chargeId);
                     return PaymentResult.success(chargeId);
                 })
-                // Exemple : déclencher un TransientException pour tester le retry
-                 .then(Mono.error(new TransientException("Payment API timeout")))
                 ;
     }
 }

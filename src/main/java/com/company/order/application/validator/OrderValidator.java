@@ -35,8 +35,8 @@ public class OrderValidator {
             }
         }
 
-        Logger log = Logger.getLogger(DigitalOrderValidator.class.getName());
-        log.info("OrderValidator has been initialized with {} validators: {}");
+        Logger log = Logger.getLogger(OrderValidator.class.getName());
+        log.info("OrderValidator has been initialized with " + validators.size() + " validators: " + validators.keySet());
     }
 
 

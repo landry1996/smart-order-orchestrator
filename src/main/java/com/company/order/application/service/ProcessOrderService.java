@@ -3,15 +3,14 @@ package com.company.order.application.service;
 import com.company.order.application.port.in.ProcessOrderUseCase;
 import com.company.order.application.port.out.OrderRepositoryPort;
 import com.company.order.application.strategy.OrderStrategyFactory;
-import com.company.order.application.validator.DigitalOrderValidator;
 import com.company.order.domain.model.Order;
 import com.company.order.domain.model.OrderResult;
 import com.company.order.domain.model.OrderStatus;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
-
-import java.util.logging.Logger;
 
 /**
  * IMPLÉMENTATION du port inbound ProcessOrderUseCase.
@@ -30,9 +29,10 @@ import java.util.logging.Logger;
 @Service
 public class ProcessOrderService implements ProcessOrderUseCase {
 
+    private static final Logger log = LoggerFactory.getLogger(ProcessOrderService.class);
+
     private final OrderStrategyFactory strategyFactory;
     private final OrderRepositoryPort  orderRepository;
-    private Logger log = Logger.getLogger(DigitalOrderValidator.class.getName());// Partie 2
 
     public ProcessOrderService(OrderStrategyFactory strategyFactory, OrderRepositoryPort orderRepository) {
         this.strategyFactory = strategyFactory;
@@ -41,22 +41,21 @@ public class ProcessOrderService implements ProcessOrderUseCase {
 
     @Override
     public Mono<OrderResult> process(Order order) {
-        log.info("Processing order orderId={} type={}");
+        log.info("Processing order orderId={} type={}", order.orderId(), order.type());
 
         return orderRepository.findById(order.orderId())
                 // Idempotence : si déjà complétée, on ne retraite pas
                 .filter(existing -> existing.status() != OrderStatus.COMPLETED)
                 .switchIfEmpty(Mono.defer(() -> {
                     if (order.status() == OrderStatus.COMPLETED) {
-                        log.info("Order already COMPLETED, skipping orderId={}");
+                        log.info("Order already COMPLETED, skipping orderId={}", order.orderId());
                     }
                     return Mono.just(order);
                 }))
                 // Marquer PROCESSING — canTransitionTo() vérifie la validité avant l'update
                 .flatMap(o -> {
                     if (!o.status().canTransitionTo(OrderStatus.PROCESSING)) {
-                        log.info("Skipping PROCESSING update: invalid transition from "
-                                + o.status() + " for orderId=" + o.orderId());
+                        log.info("Skipping PROCESSING update: invalid transition from {} for orderId={}", o.status(), o.orderId());
                         return Mono.just(o);
                     }
                     return orderRepository.updateStatus(o.orderId(), OrderStatus.PROCESSING)
@@ -67,22 +66,19 @@ public class ProcessOrderService implements ProcessOrderUseCase {
                 // Persister le statut final (COMPLETED ou FAILED)
                 .flatMap(result -> {
                     if (!OrderStatus.PROCESSING.canTransitionTo(result.status())) {
-                        log.info("Skipping final update: invalid transition from PROCESSING to "
-                                + result.status() + " for orderId=" + order.orderId());
+                        log.info("Skipping final update: invalid transition from PROCESSING to {} for orderId={}", result.status(), order.orderId());
                         return Mono.just(result);
                     }
                     return orderRepository.updateStatus(order.orderId(), result.status())
                             .thenReturn(result)
                             .onErrorResume(e -> {
                                 // Persistance du statut non bloquante — le message est traité
-                                log.info("Failed to persist final status orderId="
-                                        + order.orderId() + " cause=" + e.getMessage());
+                                log.info("Failed to persist final status orderId={} cause={}", order.orderId(), e.getMessage());
                                 return Mono.just(result);
                             });
                 })
                 .doOnSuccess(result ->
-                        log.info("Order processing done orderId={} status={}"
-                        )
+                        log.info("Order processing done orderId={} status={}", order.orderId(), result.status())
                 );
     }
 }
